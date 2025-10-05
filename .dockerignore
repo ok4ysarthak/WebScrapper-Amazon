@@ -1,0 +1,15 @@
+# -----------------------------------------------------------------
+# 4️⃣  .dockerignore (optional – keep the image small)
+# -----------------------------------------------------------------
+@"
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.git
+*.venv
+*.env
+.idea
+.vscode
+docker-compose.yml
+"@ | Set-Content -Encoding UTF8 .dockerignore

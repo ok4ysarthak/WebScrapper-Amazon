@@ -1,0 +1,75 @@
+version: "3.9"
+
+services:
+  # --------------------------------------------------------------
+  # PostgreSQL – Runs on port 5432 inside the container.
+  # We map it to port 5433 on your local machine to avoid conflicts.
+  # --------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: postgres_db_container # Added for easier identification
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: retail
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      # Exposes the container's port 5432 to your computer's port 5433
+      # HOST:CONTAINER
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d retail"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --------------------------------------------------------------
+  # Scrapy container – connects to the 'db' service on its internal port 5432
+  # --------------------------------------------------------------
+  scraper:
+    build: .
+    container_name: retail_scraper_container
+    depends_on:
+      db:
+        condition: service_healthy # Waits for the database to be ready
+    environment:
+      POSTGRES_HOST: db         # Correct: uses the service name
+      POSTGRES_PORT: 5432       # Correct: connects to the internal container port
+      POSTGRES_DB: retail
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    # By default we let the container exit after the spider finishes.
+    # If you want it to stay alive for debugging, uncomment:
+    # command: ["tail", "-f", "/dev/null"]
+
+  # --------------------------------------------------------------
+  # Airflow – connects to the 'db' service on its internal port 5432
+  # --------------------------------------------------------------
+  airflow:
+    image: apache/airflow:2.8.2
+    container_name: airflow_webserver_container
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      # Corrected connection string to use port 5432
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:password@db:5432/airflow
+      _AIRFLOW_DB_UPGRADE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: admin
+      _AIRFLOW_WWW_USER_PASSWORD: admin
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy # Waits for the database to be ready
+    command: ["airflow", "webserver"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+volumes:
+  pg_data:

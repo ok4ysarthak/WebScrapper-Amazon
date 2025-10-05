@@ -1,0 +1,10 @@
+# requirements.txt
+scrapy==2.11.*
+playwright==1.44.*          # optional – only needed for JS pages
+scrapy-playwright== 0.0.44.*    # optional – Scrapy integration for Playwright
+psycopg2-binary==2.9.*
+beautifulsoup4==4.12.*
+lxml==5.2.*
+scrapy-useragents==0.0.1    # rotates User‑Agents
+# If you will use a proxy service uncomment the next line:
+# scrapy-proxies==0.4
